@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>INDEX 任務板</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="color-scheme" content="light">
+<style>
+:root{
+  --bg:#f5f5f7; --surface:#fff; --ink:#23212c; --muted:#6b6a75; --line:#e4e3e9;
+  --accent-soft:#fff1e4; --brand:#ff992c; --brand-text:#b4540a;
+  --todo:#8b8a94; --doing:#ff992c; --done:#2e8b57; --late:#b42318; --late-soft:#fdecea;
+  --warn:#8a5a00; --warn-soft:#fff6dc; --radius:10px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;font-size:15px;line-height:1.5}
+button,select,input,textarea{font:inherit;color:inherit}
+.demo-bar{background:#fff6dc;color:var(--warn);font-size:13px;padding-block:8px;padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px));display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #f1e2b5}
+.demo-bar select{padding:3px 8px;border:1px solid #e9d49a;border-radius:6px;background:#fff}
+.demo-bar .sp{flex:1}
+.demo-bar button{border:1px solid #e9d49a;background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+header{padding-block:22px 0;padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+header h1{margin:0;font-size:22px;font-weight:700}
+header h1::before{content:"";display:inline-block;width:.42em;height:.42em;background:var(--brand);margin-right:.4em;vertical-align:.5em}
+header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.views{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--line);overflow-x:auto}
+.view-tab{border:0;background:none;font-size:15px;padding:10px 14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;cursor:default}
+.view-tab.on{color:var(--ink);border-bottom:3px solid var(--brand);font-weight:700}
+.view-tab .n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--late);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+main{max-width:1240px;margin:0 auto;padding-block:18px 60px;padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:6px 14px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.brand{background:var(--brand);border-color:var(--brand);color:#23212c;font-weight:700}
+.toolbar .sp{flex:1}
+.summary{font-size:13px;color:var(--muted)}
+.summary b.late{color:var(--late)}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.col{background:#ecebf0;border-radius:var(--radius);padding:10px;min-height:200px}
+.col h3{margin:2px 4px 10px;font-size:14px;display:flex;align-items:center;gap:8px}
+.col h3 i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.col h3 span{color:var(--muted);font-weight:400}
+.task{background:#fff;border:1px solid var(--line);border-radius:9px;padding:11px 12px;margin-bottom:9px;border-left:4px solid var(--todo);transition:box-shadow .3s}
+.task.doing{border-left-color:var(--doing)}
+.task.done{border-left-color:var(--done);opacity:.72}
+.task.late{border-left-color:var(--late)}
+.task.flash{animation:flash 1.6s ease}
+@keyframes flash{0%{box-shadow:0 0 0 4px rgba(255,153,44,.7)}100%{box-shadow:0 0 0 0 rgba(255,153,44,0)}}
+.task .t{font-weight:700;font-size:14.5px;line-height:1.4}
+.task.done .t{text-decoration:line-through;text-decoration-color:#aaa}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px;align-items:center}
+.tag{padding:1px 7px;border-radius:999px;background:#f0eff4;color:var(--muted)}
+.tag.auto{background:var(--accent-soft);color:var(--brand-text)}
+.tag.due{background:#f0eff4}
+.tag.due.late{background:var(--late-soft);color:var(--late);font-weight:700}
+.tag.due.soon{background:var(--warn-soft);color:var(--warn)}
+.note{font-size:12.5px;color:var(--muted);margin-top:6px}
+.row{display:flex;gap:6px;align-items:center;margin-top:9px;flex-wrap:wrap}
+.av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:none}
+.owner{display:flex;align-items:center;gap:5px;font-size:13px}
+.owner select{border:0;background:none;padding:0;cursor:pointer;font-weight:500}
+.row .sp{flex:1}
+.mini{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 9px;font-size:12.5px;cursor:pointer}
+.mini.go{background:var(--ink);color:#fff;border-color:var(--ink)}
+aside .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+aside h2{font-size:15px;margin:0 0 10px}
+.rule{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;font-size:13px}
+.rule .when{color:var(--muted)}
+.rule .then{font-weight:700;margin-top:2px}
+.rule label{display:flex;gap:6px;align-items:center;margin-top:6px;color:var(--muted);font-size:12px}
+aside p{font-size:13px;color:var(--muted);margin:0 0 10px}
+.modal{position:fixed;inset:0;background:rgba(35,33,44,.45);display:grid;place-items:center;z-index:20;padding:16px}
+.dlg{background:#fff;border-radius:12px;padding:20px;width:min(460px,100%);max-height:90vh;overflow:auto}
+.dlg h3{margin:0 0 12px}
+.dlg label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.dlg input,.dlg select,.dlg textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.dlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.mail{border:1px solid var(--line);border-radius:8px;font-size:13.5px}
+.mail .hd{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12.5px}
+.mail .bd{padding:12px}
+.mail h4{margin:12px 0 4px;font-size:13.5px}
+.mail h4:first-child{margin-top:0}
+.mail ul{margin:0;padding-left:18px}
+.wa{background:#e7f8ee;border-radius:10px;padding:12px;font-size:14px;white-space:pre-wrap}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+/* 手機版 */
+.phone-wrap{display:flex;justify-content:center;padding-block:10px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.phone{width:390px;max-width:100%;background:#fff;border:10px solid #23212c;border-radius:36px;min-height:720px;overflow:hidden;position:relative}
+.ph-top{padding:18px 18px 10px;border-bottom:1px solid var(--line)}
+.ph-top small{color:var(--muted)}
+.ph-top h2{margin:2px 0 0;font-size:21px}
+.ph-list{padding:12px 14px 90px}
+.ph-sec{font-size:12px;color:var(--muted);margin:12px 4px 6px;font-weight:700}
+.ph-task{border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:10px;border-left:5px solid var(--todo)}
+.ph-task.doing{border-left-color:var(--doing)}
+.ph-task.late{border-left-color:var(--late)}
+.ph-task .t{font-weight:700;font-size:16px}
+.ph-btns{display:flex;gap:8px;margin-top:10px}
+.ph-btns button{flex:1;padding:11px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:15px;cursor:pointer}
+.ph-btns button.go{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ph-add{position:absolute;left:14px;right:14px;bottom:16px;padding:14px;border-radius:12px;border:0;background:var(--brand);font-weight:700;font-size:16px;cursor:pointer}
+.ph-empty{text-align:center;color:var(--muted);padding:30px 0}
+@media (max-width:900px){
+  main{grid-template-columns:1fr;padding-block:14px 50px}
+  main,header,.demo-bar{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  header{padding-block:18px 0}
+  .board{grid-template-columns:1fr}
+}
+</style>
+<div class="demo-bar">
+  <b>示範（模擬資料，學校名稱虛構）</b>
+  <label>以誰的身分查看：
+    <select id="viewer"></select>
+  </label>
+  <span class="sp"></span>
+  <button id="simCourse">模擬：Becky 新增一個課程</button>
+  <button id="toggleView">看手機版</button>
+</div>
+
+<header>
+  <h1>INDEX 課堂排程</h1>
+  <p>Class Delivery 日曆 · 今日 2026 年 12 月 2 日（星期三）</p>
+  <nav class="views">
+    <span class="view-tab">新增課堂</span>
+    <span class="view-tab">修改課堂</span>
+    <span class="view-tab">人手安排</span>
+    <span class="view-tab">統計及津貼</span>
+    <span class="view-tab on">任務<span class="n" id="tabCount"></span></span>
+    <span class="view-tab">設定</span>
+  </nav>
+</header>
+
+<main id="desk">
+  <section>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="範圍">
+        <button data-scope="mine" aria-pressed="true">我的任務</button>
+        <button data-scope="all" aria-pressed="false">全部</button>
+      </div>
+      <span class="summary" id="summary"></span>
+      <span class="sp"></span>
+      <button class="btn primary" data-new>＋ 新增任務</button>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>自動任務規則</h2>
+      <p>符合條件時，系統自動建立任務並通知負責人。</p>
+      <div class="rule">
+        <div class="when">建立某課程的第 1 堂時</div>
+        <div class="then">開課前 14 日：約學校 Zoom</div>
+        <div class="when">負責人：該課程主教</div>
+        <label><input type="checkbox" checked disabled> 已啟用</label>
+      </div>
+      <div class="rule">
+        <div class="when">課程最後一堂完結後</div>
+        <div class="then">3 日內：結算津貼</div>
+        <div class="when">負責人：Becky</div>
+        <label><input type="checkbox" checked disabled> 已啟用</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>每朝 9 時電郵摘要</h2>
+      <p>每人只收到自己的：今日到期、已逾期、別人新指派給你的任務。</p>
+      <button class="btn" id="previewMail">預覽明早的電郵</button>
+    </div>
+  </aside>
+</main>
+
+<div id="phoneView" hidden>
+  <div class="phone-wrap"><div class="phone">
+    <div class="ph-top"><small>INDEX 課堂排程</small><h2 id="phTitle"></h2></div>
+    <div class="ph-list" id="phList"></div>
+    <button class="ph-add" data-new>＋ 新增任務</button>
+  </div></div>
+</div>
+
+<div class="modal" id="modal" hidden><div class="dlg" id="dlg"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+var PEOPLE = {
+  Becky:  { color:'#23212c', email:'becky@…' },
+  Kinson: { color:'#2f6fb5', email:'kinson@…' },
+  Avery:  { color:'#9b4dca', email:'avery@…' },
+  Mandy:  { color:'#e07a12', email:'mandy@…' }
+};
+var TODAY = new Date(2026, 11, 2);
+var COURSES = ['晨曦小學 · AI繪本', '海港中學 · 數字人工作坊', '青山書院 · AI繪本', '綠楊小學 · 數字人', '晨曦小學 · 數字人'];
+var nextId = 100;
+var tasks = [
+  { id:1, title:'約學校 Zoom：晨曦小學 · AI繪本', owner:'Kinson', due:'2026-11-30', status:'todo', auto:true, course:'晨曦小學 · AI繪本', note:'第一堂：12 月 14 日 15:45', by:'系統' },
+  { id:2, title:'約學校 Zoom：海港中學 · 數字人工作坊', owner:'Avery', due:'2026-12-04', status:'doing', auto:true, course:'海港中學 · 數字人工作坊', note:'已 WhatsApp 黃老師，等回覆時間', by:'系統' },
+  { id:3, title:'結算津貼：青山書院 · AI繪本', owner:'Becky', due:'2026-12-03', status:'todo', auto:true, course:'青山書院 · AI繪本', note:'最後一堂：11 月 30 日', by:'系統' },
+  { id:4, title:'準備 AI繪本第 3 堂教材', owner:'Mandy', due:'2026-12-08', status:'doing', auto:false, course:'晨曦小學 · AI繪本', note:'', by:'Mandy' },
+  { id:5, title:'跟進綠楊小學續約', owner:'Becky', due:'2026-12-10', status:'todo', auto:false, course:'', note:'校長說 1 月前回覆', by:'Mandy' },
+  { id:6, title:'約學校 Zoom：綠楊小學 · 數字人', owner:'Kinson', due:'2026-12-28', status:'todo', auto:true, course:'綠楊小學 · 數字人', note:'第一堂：1 月 11 日 14:00', by:'系統' },
+  { id:7, title:'整理助教名單及聯絡電話', owner:'Mandy', due:'2026-12-01', status:'todo', auto:false, course:'', note:'', by:'Avery' },
+  { id:10, title:'檢查海港中學數字人工作坊簡報', owner:'Mandy', due:'2026-12-03', status:'todo', auto:false, course:'海港中學 · 數字人工作坊', note:'學校想加一段介紹 AI 私隱', by:'Becky' },
+  { id:8, title:'約學校 Zoom：青山書院 · 數字人', owner:'Avery', due:'2026-11-25', status:'done', auto:true, course:'青山書院 · 數字人', note:'11 月 27 日已開會', by:'系統' },
+  { id:9, title:'更新 AI繪本 學生問卷', owner:'Mandy', due:'2026-11-28', status:'done', auto:false, course:'', note:'', by:'Mandy' }
+];
+var state = { viewer:'Mandy', scope:'mine', phone:false, flash:null };
+
+function $(s){ return document.querySelector(s); }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function parse(d){ var p = d.split('-'); return new Date(+p[0], p[1]-1, +p[2]); }
+function days(t){ return Math.round((parse(t.due) - TODAY) / 864e5); }
+function isLate(t){ return t.status !== 'done' && days(t) < 0; }
+function dueText(t){
+  var d = days(t), md = (parse(t.due).getMonth()+1) + '月' + parse(t.due).getDate() + '日';
+  if (t.status === 'done') return { txt: md, cls:'' };
+  if (d < 0) return { txt:'逾期 ' + (-d) + ' 日', cls:'late' };
+  if (d === 0) return { txt:'今日到期', cls:'soon' };
+  if (d === 1) return { txt:'明日到期', cls:'soon' };
+  if (d <= 3) return { txt:'還有 ' + d + ' 日', cls:'soon' };
+  return { txt: md + ' 到期', cls:'' };
+}
+function av(n){ return '<span class="av" style="background:' + PEOPLE[n].color + '" title="' + n + '">' + n[0] + '</span>'; }
+function visible(){ return tasks.filter(function(t){ return state.scope === 'all' || t.owner === state.viewer; }); }
+function sortT(a, b){ return parse(a.due) - parse(b.due); }
+
+function cardHTML(t){
+  var d = dueText(t), mine = t.owner === state.viewer;
+  var cls = 'task ' + t.status + (isLate(t) ? ' late' : '') + (state.flash === t.id ? ' flash' : '');
+  var opts = Object.keys(PEOPLE).map(function(p){ return '<option' + (p === t.owner ? ' selected' : '') + '>' + p + '</option>'; }).join('');
+  var next = t.status === 'todo' ? '<button class="mini go" data-st="doing" data-id="' + t.id + '">開始</button>'
+           : t.status === 'doing' ? '<button class="mini go" data-st="done" data-id="' + t.id + '">完成</button>'
+           : '<button class="mini" data-st="todo" data-id="' + t.id + '">重開</button>';
+  return '<div class="' + cls + '" id="t' + t.id + '">' +
+    '<div class="t">' + esc(t.title) + '</div>' +
+    '<div class="meta">' +
+      (t.auto ? '<span class="tag auto">自動</span>' : '<span class="tag">' + esc(t.by) + ' 建立</span>') +
+      '<span class="tag due ' + d.cls + '">' + d.txt + '</span>' +
+      (t.course ? '<span class="tag">' + esc(t.course) + '</span>' : '') +
+    '</div>' +
+    (t.note ? '<div class="note">' + esc(t.note) + '</div>' : '') +
+    '<div class="row">' +
+      '<span class="owner">' + av(t.owner) + '<select data-owner="' + t.id + '" aria-label="負責人">' + opts + '</select></span>' +
+      '<span class="sp"></span>' +
+      (!mine && t.status !== 'done' ? '<button class="mini" data-nudge="' + t.id + '">提醒他</button>' : '') +
+      next +
+    '</div></div>';
+}
+
+function render(){
+  var vis = visible();
+  var cols = [['todo','待辦','var(--todo)'],['doing','進行中','var(--doing)'],['done','完成','var(--done)']];
+  $('#board').innerHTML = cols.map(function(c){
+    var list = vis.filter(function(t){ return t.status === c[0]; }).sort(sortT);
+    return '<div class="col"><h3><i style="background:' + c[2] + '"></i>' + c[1] + ' <span>' + list.length + '</span></h3>' +
+      (list.length ? list.map(cardHTML).join('') : '<div class="note" style="padding:6px">沒有任務</div>') + '</div>';
+  }).join('');
+  var mine = tasks.filter(function(t){ return t.owner === state.viewer && t.status !== 'done'; });
+  var late = mine.filter(isLate).length;
+  var today = mine.filter(function(t){ return days(t) === 0; }).length;
+  $('#summary').innerHTML = state.viewer + '：未完成 ' + mine.length + ' 項' + (late ? '，<b class="late">逾期 ' + late + ' 項</b>' : '') + (today ? '，今日到期 ' + today + ' 項' : '');
+  $('#tabCount').textContent = late || '';
+  $('#tabCount').hidden = !late;
+  document.querySelectorAll('[data-scope]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.scope === state.scope); });
+  renderPhone();
+  state.flash = null;
+}
+
+function renderPhone(){
+  $('#phTitle').textContent = state.viewer + ' 的任務';
+  var mine = tasks.filter(function(t){ return t.owner === state.viewer && t.status !== 'done'; }).sort(sortT);
+  var groups = [['逾期', mine.filter(isLate)], ['今日及明日', mine.filter(function(t){ var d = days(t); return d >= 0 && d <= 1; })], ['之後', mine.filter(function(t){ return days(t) > 1; })]];
+  var html = groups.filter(function(g){ return g[1].length; }).map(function(g){
+    return '<div class="ph-sec">' + g[0] + '</div>' + g[1].map(function(t){
+      var d = dueText(t);
+      return '<div class="ph-task ' + t.status + (isLate(t) ? ' late' : '') + '">' +
+        '<div class="t">' + esc(t.title) + '</div>' +
+        '<div class="meta"><span class="tag due ' + d.cls + '">' + d.txt + '</span>' + (t.auto ? '<span class="tag auto">自動</span>' : '') + (t.status === 'doing' ? '<span class="tag">進行中</span>' : '') + '</div>' +
+        (t.note ? '<div class="note">' + esc(t.note) + '</div>' : '') +
+        '<div class="ph-btns">' +
+          (t.status === 'todo' ? '<button data-st="doing" data-id="' + t.id + '">開始</button>' : '') +
+          '<button class="go" data-st="done" data-id="' + t.id + '">完成</button>' +
+        '</div></div>';
+    }).join('');
+  }).join('');
+  $('#phList').innerHTML = html || '<div class="ph-empty">全部完成，做得好！</div>';
+}
+
+function toast(msg){ var el = $('#toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function(){ el.hidden = true; }, 2600); }
+function openModal(html){ $('#dlg').innerHTML = html; $('#modal').hidden = false; }
+function closeModal(){ $('#modal').hidden = true; }
+function find(id){ return tasks.filter(function(t){ return t.id === +id; })[0]; }
+
+function newTaskForm(){
+  var people = Object.keys(PEOPLE).map(function(p){ return '<option' + (p === state.viewer ? ' selected' : '') + '>' + p + '</option>'; }).join('');
+  var courses = '<option value="">（不關聯）</option>' + COURSES.map(function(c){ return '<option>' + c + '</option>'; }).join('');
+  openModal('<h3>新增任務</h3>' +
+    '<label for="fTitle">要做甚麼</label><input id="fTitle" placeholder="例如：跟進某校續約">' +
+    '<label for="fOwner">負責人</label><select id="fOwner">' + people + '</select>' +
+    '<label for="fDue">到期日</label><input id="fDue" type="date" value="2026-12-09">' +
+    '<label for="fCourse">關聯課程（可留空）</label><select id="fCourse">' + courses + '</select>' +
+    '<label for="fNote">備註</label><textarea id="fNote" rows="2"></textarea>' +
+    '<div class="acts"><button class="btn" data-close>取消</button><button class="btn primary" id="fSave">加入</button></div>');
+  $('#fTitle').focus();
+}
+
+function nudge(t){
+  var d = dueText(t);
+  var msg = t.owner + '，提一提你：\n「' + t.title + '」' + d.txt + '。\n打開任務：https://index-schedule/任務';
+  openModal('<h3>提醒 ' + t.owner + '</h3>' +
+    '<p class="note" style="margin:0 0 8px">已預先寫好訊息，你可以修改後才發送。</p>' +
+    '<div class="wa" contenteditable="true">' + esc(msg) + '</div>' +
+    '<div class="acts"><button class="btn" data-close>取消</button><button class="btn" data-sent="電郵">用電郵發送</button><button class="btn brand" data-sent="WhatsApp">打開 WhatsApp</button></div>');
+}
+
+function mailPreview(){
+  var who = state.viewer, tomorrow = new Date(TODAY.getTime() + 864e5);
+  var mine = tasks.filter(function(t){ return t.owner === who && t.status !== 'done'; });
+  var dd = function(t){ return Math.round((parse(t.due) - tomorrow) / 864e5); };
+  var late = mine.filter(function(t){ return dd(t) < 0; }), due = mine.filter(function(t){ return dd(t) === 0; });
+  var fromOthers = mine.filter(function(t){ return t.by !== who && t.by !== '系統' && dd(t) >= 0; });
+  var li = function(a, f){ return a.length ? '<ul>' + a.map(function(t){ return '<li>' + esc(t.title) + (f ? '（' + f(t) + '）' : '') + '</li>'; }).join('') + '</ul>' : '<div class="note" style="margin:0">沒有</div>'; };
+  openModal('<h3>' + who + ' 明早收到的電郵</h3><div class="mail">' +
+    '<div class="hd">寄件者：INDEX 課堂排程<br>主旨：今日任務：' + due.length + ' 項到期' + (late.length ? '，' + late.length + ' 項逾期' : '') + '</div>' +
+    '<div class="bd"><h4>已逾期</h4>' + li(late, function(t){ return '逾期 ' + (-dd(t)) + ' 日'; }) +
+    '<h4>今日到期</h4>' + li(due) +
+    '<h4>別人指派給你</h4>' + li(fromOthers, function(t){ return t.by + ' 指派'; }) +
+    '<p class="note" style="margin-top:12px">按此打開任務板。沒有任務的日子不會發電郵。</p></div></div>' +
+    '<div class="acts"><button class="btn primary" data-close>關閉</button></div>');
+}
+
+document.addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) { if (e.target.id === 'modal') closeModal(); return; }
+  if (b.dataset.scope) { state.scope = b.dataset.scope; render(); }
+  else if (b.dataset.st) {
+    var t = find(b.dataset.id); t.status = b.dataset.st;
+    if (t.status === 'done') toast('已完成：' + t.title);
+    state.flash = t.id; render();
+  }
+  else if (b.dataset.nudge) nudge(find(b.dataset.nudge));
+  else if (b.dataset.sent) { closeModal(); toast(b.dataset.sent === 'WhatsApp' ? '示範：會打開 WhatsApp，訊息已填好' : '示範：已發送提醒電郵'); }
+  else if (b.hasAttribute('data-new')) newTaskForm();
+  else if (b.hasAttribute('data-close')) closeModal();
+  else if (b.id === 'fSave') {
+    var title = $('#fTitle').value.trim();
+    if (!title) { $('#fTitle').focus(); $('#fTitle').style.borderColor = 'var(--late)'; return; }
+    var nt = { id: nextId++, title: title, owner: $('#fOwner').value, due: $('#fDue').value || '2026-12-09', status:'todo', auto:false, course: $('#fCourse').value, note: $('#fNote').value.trim(), by: state.viewer };
+    tasks.push(nt); closeModal();
+    if (nt.owner !== state.viewer && state.scope === 'mine') state.scope = 'all';
+    state.flash = nt.id; render();
+    toast(nt.owner === state.viewer ? '已加入你的任務' : '已指派給 ' + nt.owner + '，明早的摘要會通知他');
+  }
+  else if (b.id === 'previewMail') mailPreview();
+  else if (b.id === 'simCourse') {
+    if (tasks.some(function(t){ return t.title === '約學校 Zoom：晨曦小學 · 數字人'; })) { toast('這個課程已經建立過了'); return; }
+    var at = { id: nextId++, title:'約學校 Zoom：晨曦小學 · 數字人', owner:'Kinson', due:'2027-01-06', status:'todo', auto:true, course:'晨曦小學 · 數字人', note:'第一堂：1 月 20 日 15:45', by:'系統' };
+    tasks.push(at); state.flash = at.id;
+    if (state.viewer !== 'Kinson') state.scope = 'all';
+    render();
+    var el = document.getElementById('t' + at.id); if (el && !state.phone) el.scrollIntoView({ behavior:'smooth', block:'center' });
+    toast('Becky 建立了第 1 堂，系統自動加入任務給 Kinson');
+  }
+  else if (b.id === 'toggleView') {
+    state.phone = !state.phone;
+    $('#desk').hidden = state.phone; $('#phoneView').hidden = !state.phone;
+    b.textContent = state.phone ? '看電腦版' : '看手機版';
+    render();
+  }
+});
+document.addEventListener('change', function(e){
+  if (e.target.dataset.owner) {
+    var t = find(e.target.dataset.owner), was = t.owner; t.owner = e.target.value;
+    if (t.owner === state.viewer && was !== state.viewer) toast('你接手了：' + t.title);
+    else toast('已改派給 ' + t.owner);
+    state.flash = t.id; render();
+  }
+  if (e.target.id === 'viewer') { state.viewer = e.target.value; render(); }
+});
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeModal(); });
+
+$('#viewer').innerHTML = Object.keys(PEOPLE).map(function(p){ return '<option' + (p === state.viewer ? ' selected' : '') + '>' + p + '</option>'; }).join('');
+render();
+</script>
+
+</html>

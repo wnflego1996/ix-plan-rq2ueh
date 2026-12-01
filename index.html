@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>INDEX 排程升級方案</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* 版面：深色開場放 Becky 的「今日公司狀況」→ 她每日擔心的事 → 隱患自我檢查 → 四個支柱 → 選擇範圍 */
+:root{
+  --ink:#23212c; --ink-2:#34313f; --paper:#f7f6f3; --card:#ffffff; --line:#e6e3dd;
+  --muted:#6e6b76; --brand:#ff992c; --brand-deep:#b4540a; --brand-soft:#fff1e4;
+  --ok:#2e8b57; --ok-soft:#e8f4ee; --late:#b42318; --late-soft:#fdecea; --warn:#8a5a00; --warn-soft:#fff6dc;
+  --f-body:"Noto Sans TC",system-ui,sans-serif; --f-num:"Space Grotesk","Noto Sans TC",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.7}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}
+.eyebrow{font-size:13px;letter-spacing:.12em;color:var(--brand-deep);font-weight:700}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+
+/* 開場 */
+.hero{background:var(--ink);color:#fff;margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 56px);padding-bottom:64px}
+.hero .eyebrow{color:var(--brand)}
+.hero h1{font-size:clamp(30px,4.6vw,50px);font-weight:900;margin-top:14px}
+.hero h1 em{font-style:normal;color:var(--brand)}
+.hero p.lead{font-size:clamp(18px,2.2vw,22px);color:#d7d5de;max-width:34em;margin:18px 0 0}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px;align-items:center}
+.cta-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:10px;padding:11px 18px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid transparent}
+.btn.brand{background:var(--brand);color:var(--ink)}
+.btn.ghost{border-color:#5a5666;color:#fff;background:transparent}
+.btn.dark{background:var(--ink);color:#fff}
+.btn[disabled]{opacity:.4;cursor:default}
+
+/* 今日公司狀況（示意） */
+.dash{background:#fff;color:var(--ink);border-radius:16px;padding:18px;box-shadow:0 20px 44px rgba(0,0,0,.35)}
+.dash .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dash .top b{font-size:17px}
+.dash .top small{color:var(--muted);font-size:12px}
+.todo{margin:12px 0 14px;display:grid;gap:8px}
+.todo div{display:flex;gap:10px;align-items:flex-start;background:var(--late-soft);border-radius:10px;padding:9px 11px;font-size:13.5px;line-height:1.5}
+.todo div.w{background:var(--warn-soft)}
+.todo i{font-style:normal;font-weight:900;color:var(--late);flex:none}
+.todo div.w i{color:var(--warn)}
+.todo .act{margin-left:auto;font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 8px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:12px;color:var(--muted);line-height:1.4}
+.tile b{display:block;font-size:13px;color:var(--ink)}
+.tile .v{font-family:var(--f-num);font-weight:700;font-size:20px;color:var(--ink);margin:2px 0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.dot.g{background:var(--ok)} .dot.o{background:var(--brand)} .dot.r{background:var(--late)}
+.dash .cap{font-size:12px;color:var(--muted);margin-top:10px}
+.todo div{animation:rise .6s ease both}
+.todo div:nth-child(2){animation-delay:.15s} .todo div:nth-child(3){animation-delay:.3s}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+section{padding-block:72px}
+section.alt{background:#fff;border-block:1px solid var(--line)}
+section h2{font-size:clamp(26px,3.4vw,36px);font-weight:900;margin-top:8px}
+section .sub{color:var(--muted);max-width:42em;margin:12px 0 0}
+
+/* 每日擔心的事 */
+.worries{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:30px}
+.worries div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.worries b{display:block;font-size:17px;margin-bottom:6px}
+.worries p{margin:0;font-size:14.5px;color:var(--muted)}
+.worries q{display:block;margin-top:8px;font-size:17px;font-weight:700;color:var(--ink-2);quotes:"「" "」"}
+
+/* 隱患檢查 */
+.check{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;margin-top:30px;align-items:start}
+.q{display:flex;gap:12px;align-items:flex-start;background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:9px;cursor:pointer;font-size:15px}
+.q:has(input:checked){border-color:var(--late);background:var(--late-soft)}
+.q input{width:19px;height:19px;accent-color:var(--late);margin-top:4px;flex:none}
+.verdict{background:var(--ink);color:#fff;border-radius:16px;padding:24px;position:sticky;top:calc(16px + env(safe-area-inset-top,0px))}
+.verdict .big{font-family:var(--f-num);font-weight:700;font-size:64px;line-height:1;color:var(--brand)}
+.verdict .big small{font-size:18px;color:#fff;margin-left:6px;font-family:var(--f-body)}
+.verdict p{color:#d7d5de;font-size:14.5px;margin:10px 0 0}
+.verdict ul{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.verdict li{background:var(--ink-2);border-radius:10px;padding:9px 12px;font-size:14px}
+.verdict li b{color:var(--brand)}
+
+/* 四個支柱 */
+.pillar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:44px;align-items:center;padding-block:44px;border-top:1px solid var(--line)}
+.pillar:first-of-type{border-top:0;padding-top:24px}
+.pillar.flip > :first-child{order:2}
+.pillar .k{font-family:var(--f-num);font-weight:700;color:var(--brand);font-size:15px}
+.pillar h3{font-size:clamp(24px,3vw,32px);font-weight:900;margin-top:6px}
+.pillar .promise{margin-top:10px;font-size:18px;font-weight:700;color:var(--brand-deep)}
+.pillar .desc{margin:10px 0 0;color:var(--ink-2);font-size:16px;max-width:30em}
+.pillar ul{margin:14px 0 0;padding-left:20px;color:var(--ink-2)}
+.pillar li{margin:5px 0}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 18px 40px rgba(35,33,44,.12);font-size:13.5px;overflow-x:auto}
+.mock h4{margin:0 0 10px;font-size:14px}
+.mock .cap{font-size:12px;color:var(--muted);margin-top:10px}
+/* 人手覆蓋 */
+.cover{display:grid;grid-template-columns:70px repeat(5,minmax(44px,1fr));gap:5px;min-width:340px}
+.cover .h{font-size:12px;color:var(--muted);text-align:center}
+.cover .w{font-size:12px;color:var(--muted);align-self:center}
+.cell{height:30px;border-radius:6px;display:grid;place-items:center;font-size:11.5px;font-weight:700}
+.cell.g{background:var(--ok-soft);color:var(--ok)} .cell.o{background:var(--warn-soft);color:var(--warn)} .cell.r{background:var(--late-soft);color:var(--late)} .cell.n{background:#f3f2ef}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.flow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:12.5px}
+.flow span{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.flow i{font-style:normal;color:var(--muted)}
+/* 學校進度 */
+.sch{width:100%;border-collapse:collapse;min-width:420px}
+.sch th{font-size:12px;color:var(--muted);font-weight:500;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+.sch td{padding:8px 6px;border-bottom:1px solid #f0eee9;font-size:13px;white-space:nowrap}
+.s{display:inline-block;padding:0 8px;border-radius:999px;font-size:12px}
+.s.g{background:var(--ok-soft);color:var(--ok)} .s.o{background:var(--warn-soft);color:var(--warn)} .s.r{background:var(--late-soft);color:var(--late)} .s.n{background:#f3f2ef;color:var(--muted)}
+/* 質量 */
+.qrow{display:grid;grid-template-columns:minmax(0,1.4fr) 70px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #f0eee9}
+.qrow:last-of-type{border-bottom:0}
+.bar{height:8px;border-radius:99px;background:#f0eee9;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.bar i.o{background:var(--brand)}
+.qrow .sc{font-family:var(--f-num);font-weight:700;text-align:right}
+.fb{margin-top:12px;background:var(--paper);border-radius:10px;padding:10px 12px;font-size:13px}
+.fb b{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.fb .ok{display:block;margin-top:4px;color:var(--ok);font-weight:700;font-size:12.5px}
+/* 新學校 */
+.dev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:300px}
+.dcol{background:var(--paper);border-radius:10px;padding:8px}
+.dcol > b{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.pipe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:360px}
+.pipe .col{background:var(--paper);border-radius:10px;padding:8px}
+.pipe .col > b{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.pc{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:6px;font-size:12.5px;line-height:1.45}
+.pc small{display:block;color:var(--muted)}
+.pc.cold{border-color:#f3b7b1}
+.pc.cold small{color:var(--late);font-weight:700}
+
+/* 每週節奏 */
+.rhythm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:30px}
+.rhythm div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.rhythm .when{font-family:var(--f-num);font-weight:700;color:var(--brand-deep);font-size:14px}
+.rhythm b{display:block;font-size:17px;margin-top:4px}
+.rhythm p{margin:6px 0 0;color:var(--muted);font-size:14.5px}
+
+.trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:30px}
+.trust div{border-top:3px solid var(--ink);padding-top:14px}
+.trust b{display:block;font-size:17px}
+.trust p{margin:6px 0 0;color:var(--muted);font-size:14.5px}
+
+/* 範圍 */
+.scope{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;margin-top:30px;align-items:start}
+.opt{display:flex;gap:14px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:18px;margin-bottom:12px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--ink)}
+.opt input{width:20px;height:20px;accent-color:var(--ink);margin-top:3px;flex:none}
+.opt b{font-size:17px}
+.opt .ph{font-family:var(--f-num);font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--brand-deep);display:block}
+.opt p{margin:4px 0 0;color:var(--muted);font-size:14.5px}
+.opt .st{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok);margin-left:6px;vertical-align:2px}
+.summary{position:sticky;top:calc(16px + env(safe-area-inset-top,0px));background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+.summary h3{font-size:18px}
+.summary ul{padding-left:18px;margin:10px 0;font-size:14.5px}
+.summary .inc{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.msg{width:100%;min-height:150px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:14px;margin-top:10px;resize:vertical;background:var(--paper);color:var(--ink)}
+.copied{font-size:13px;color:var(--ok);margin-left:8px}
+.plan{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-top:30px;align-items:stretch}
+.phase{border-radius:16px;padding:24px;border:1px solid var(--line);background:#fff}
+.phase.now{background:var(--ink);color:#fff;border-color:var(--ink)}
+.phase .ph{font-family:var(--f-num);font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--brand-deep)}
+.phase.now .ph{color:var(--brand)}
+.price{display:flex;align-items:baseline;gap:10px;margin:6px 0 14px;flex-wrap:wrap}
+.price .num,.price span{font-size:34px;font-weight:700;line-height:1.1}
+.phase.now .price .num{color:var(--brand)}
+.price small{font-size:14px;color:var(--muted)}
+.phase.now .price small{color:#cfccd8}
+.planpay{margin:-6px 0 14px;font-size:14px;color:#ffd3a3}
+.planpay:empty{display:none}
+.weeks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.weeks li{background:var(--ink-2);border-radius:10px;padding:10px 14px;font-size:15px;color:#e9e7ef}
+.weeks b{display:block;font-family:var(--f-num);color:var(--brand);font-size:13px}
+.later-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.later-list li{background:var(--paper);border-radius:10px;padding:10px 14px;font-size:14.5px;color:var(--muted)}
+.later-list b{display:block;color:var(--ink);font-size:15.5px}
+.phase .inc{font-size:13.5px;color:var(--muted);margin-top:14px}
+.phase.now .inc{color:#cfccd8}
+.go{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+.go > div{flex:1;min-width:240px}
+.go b{display:block;font-size:17px}
+.go span{color:var(--muted);font-size:14.5px}
+.go .msg{flex-basis:100%;min-height:70px;margin-top:0}
+section.link{background:var(--ink);color:#fff}
+section.link .eyebrow{color:var(--brand)}
+section.link .sub{color:#cfccd8}
+.grp{margin-top:28px;font-size:13px;letter-spacing:.08em;color:#a9a6b3;font-weight:700}
+.people{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}
+.people.core{grid-template-columns:repeat(3,minmax(0,1fr))}
+.people.core div{background:#3b3747;border:1px solid #57536a}
+.people div{background:var(--ink-2);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column}
+.people b{font-size:17px}
+.people .ch{font-size:13px;color:var(--brand);font-weight:700;margin-top:2px}
+.people p{margin:8px 0 12px;color:#d7d5de;font-size:14.5px;flex:1}
+.people em{font-style:normal;font-size:12.5px;align-self:flex-start;padding:2px 10px;border-radius:999px;border:1px solid #57536a;color:#cfccd8}
+.people em.free{background:var(--brand);border-color:var(--brand);color:var(--ink);font-weight:700}
+.hub{margin-top:14px;border:2px solid var(--brand);border-radius:14px;padding:16px 20px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:center;text-align:center}
+.hub b{font-size:clamp(18px,2.4vw,22px);color:var(--brand)}
+.hub span{color:#cfccd8;font-size:14px}
+.shift{margin-top:28px;background:var(--ink-2);border-radius:14px;padding:18px 20px}
+.srow{display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:center;margin-bottom:10px}
+.sl{font-size:14px;color:#cfccd8;font-weight:700}
+.sbar{display:flex;height:34px;border-radius:8px;overflow:hidden;gap:2px}
+.sbar i{font-style:normal;display:flex;align-items:center;padding:0 10px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden}
+.adm{background:#6e6b76;color:#fff}
+.teach{background:#f3efe9;color:var(--ink)}
+.rel{background:var(--brand);color:var(--ink)}
+.slg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:#cfccd8;margin-top:4px}
+.slg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.slg .sn{margin-left:auto;color:#a9a6b3}
+.dest{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.dest div{background:var(--ink-2);border-radius:14px;padding:16px 18px;border-top:3px solid var(--brand)}
+.dest b{font-size:18px}
+.dest p{margin:6px 0 0;color:#d7d5de;font-size:14.5px}
+.share{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.share > div{border:2px solid var(--brand);border-radius:14px;padding:18px 20px}
+.share b{font-size:17px;color:var(--brand)}
+.share p{margin:8px 0 0;color:#d7d5de;font-size:14.5px}
+.share ul{margin:8px 0 0;padding-left:20px;color:#fff;font-size:15px}
+.val{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:28px;align-items:start}
+.vin{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px}
+.vgrp{font-size:13px;letter-spacing:.08em;color:var(--brand-deep);font-weight:700;margin:4px 0 4px}
+.vgrp:not(:first-child){margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.vin label{display:block;font-size:14px;color:var(--muted);margin-top:10px}
+.vf{display:flex;align-items:center;gap:8px;margin-top:4px}
+.vf input{width:130px;max-width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-family:var(--f-num);font-weight:700;font-size:17px;background:#fff;color:var(--ink)}
+.vf span{color:var(--muted);font-size:14px}
+.vout{background:var(--ink);color:#fff;border-radius:16px;padding:22px;position:sticky;top:calc(16px + env(safe-area-inset-top,0px))}
+.vrow{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid #3d3a49;align-items:baseline}
+.vrow span{color:#cfccd8;font-size:14.5px}
+.vrow b{font-family:var(--f-num);font-size:20px;font-variant-numeric:tabular-nums;text-align:right}
+.vrow small{grid-column:1/-1;color:#8f8c9a;font-size:12.5px}
+.vrow small:empty{display:none}
+.vtot{margin-top:14px;display:grid;gap:10px}
+.vtot div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.vtot span{color:#cfccd8;font-size:14.5px}
+.vtot b{font-family:var(--f-num);font-size:24px;font-variant-numeric:tabular-nums}
+.vtot b.hl{color:var(--brand);font-size:clamp(30px,4vw,40px)}
+.vnote{font-size:12.5px;color:#a9a6b3;margin:14px 0 0}
+.wbase{display:flex;gap:16px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.wbase label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.whead,.wrow{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px;gap:10px;align-items:center}
+.whead{font-size:12.5px;color:var(--muted);margin-top:14px;padding-bottom:4px}
+.whead span:not(:first-child){text-align:center}
+.wrow{padding:8px 0;border-bottom:1px solid #ebe8e2}
+.wn{font-size:15px;font-weight:500;line-height:1.4}
+.wn small{display:block;font-size:12.5px;color:var(--muted);font-weight:400}
+.wrow input{width:100%;padding:7px 6px;border:1px solid var(--line);border-radius:8px;font:inherit;font-family:var(--f-num);font-weight:700;font-size:16px;text-align:center;background:#fff;color:var(--ink)}
+.wrow input[id$="a"]{border-color:var(--brand);background:var(--brand-soft)}
+.wunit{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.wbig{padding-bottom:14px;border-bottom:1px solid #3d3a49;margin-bottom:6px}
+.wbig span{display:block;color:#cfccd8;font-size:15px}
+.wbig b{display:block;font-family:var(--f-num);font-size:clamp(40px,6vw,60px);line-height:1.1;color:var(--brand);font-variant-numeric:tabular-nums}
+.wbig small{display:block;color:#cfccd8;font-size:14px;margin-top:4px}
+.wbar{padding:9px 0}
+.wbt{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:#cfccd8;flex-wrap:wrap}
+.wbt b{font-family:var(--f-num);color:#fff;font-variant-numeric:tabular-nums}
+.wtrack{position:relative;height:10px;margin-top:5px;background:#34313f;border-radius:99px;overflow:hidden}
+.wtrack i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.wtrack .wb{background:#6e6b76}
+.wtrack .wa{background:var(--brand)}
+footer{background:var(--ink);color:#a9a6b3;font-size:13px;padding-block:28px}
+
+@media (max-width:900px){
+  .hero-grid,.pillar,.check,.scope,.plan,.val{grid-template-columns:1fr}
+  .vout{position:static}
+  .pillar.flip > :first-child{order:0}
+  .worries{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rhythm,.trust{grid-template-columns:1fr}
+  .people,.people.core,.dest{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .share{grid-template-columns:1fr}
+  .verdict,.summary{position:static}
+  section{padding-block:52px}
+}
+@media (max-width:520px){
+  .worries,.people,.people.core,.dest{grid-template-columns:1fr}
+  .slg .sn{margin-left:0}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .todo .act{display:none}
+}
+@media (prefers-reduced-motion:reduce){ .todo div{animation:none} }
+</style>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">INDEX 營運平台 · 方案</div>
+      <h1>公司的大小事，一個畫面看清楚。<em>有隱患，系統先告訴你。</em></h1>
+      <p class="lead">人手、學校、課堂、新學校，放在同一個平台。沒事不用看，有事才提醒你，並告訴你下一步。</p>
+      <div class="cta-row">
+        <a class="btn brand" href="#check">1 分鐘隱患檢查</a>
+        <a class="btn ghost" href="board.html" target="_blank" rel="noopener">試用任務板 ↗</a>
+      </div>
+    </div>
+    <div class="dash" aria-label="Becky 的首頁示意">
+      <div class="top"><b>早晨，Becky</b><small>示意畫面，資料虛構</small></div>
+      <div class="todo">
+        <div><i>!</i><span>晨曦小學 星期四<b>未有助教</b></span><span class="act">找後備</span></div>
+        <div><i>!</i><span>綠楊小學 <b>未約開課 Zoom</b></span><span class="act">提醒</span></div>
+        <div class="w"><i>!</i><span>海港中學 需租 6 部平板，等你批准</span><span class="act">批准</span></div>
+      </div>
+      <div class="tiles">
+        <div class="tile"><b>人手</b><div class="v">94%</div><span class="dot o"></span>已排齊</div>
+        <div class="tile"><b>學校</b><div class="v">8</div><span class="dot o"></span>間進行中</div>
+        <div class="tile"><b>課堂</b><div class="v">4.5</div><span class="dot g"></span>學生評分</div>
+        <div class="tile"><b>新學校</b><div class="v">5</div><span class="dot r"></span>間洽談中</div>
+      </div>
+      <div class="cap">其餘一切正常。</div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">每日要擔心的事</div>
+    <h2>最花心神的不是排課，而是人和事</h2>
+    <p class="sub">現有系統排課已經做得很好。真正累人的，是每日要記住、要追問的事。</p>
+    <div class="worries">
+      <div><b>人手</b><q>明天那堂有沒有助教？</q></div>
+      <div><b>學校</b><q>這間學校約過了嗎？</q></div>
+      <div><b>課堂</b><q>那個課程上得怎樣？</q></div>
+      <div><b>新學校</b><q>上次談到哪裏？</q></div>
+    </div>
+  </div>
+</section>
+
+<section class="link" id="connect">
+  <div class="wrap">
+    <div class="eyebrow">重點</div>
+    <h2>串連每一個人，不用任何人改習慣</h2>
+    <p class="sub">香港的習慣是先找熟手、私下邀約。平台跟着這個習慣走：每個人用本來就用的東西，結果都記在同一個地方。</p>
+    <div class="grp">每日使用</div>
+    <div class="people core">
+      <div><b>Becky</b><span class="ch">老闆 · 電腦＋手機</span><p>只看要你決定的事。</p></div>
+      <div><b>Kinson、Avery</b><span class="ch">主教 · 手機</span><p>看課堂、約助教、說出需要的支援。</p></div>
+      <div><b>Mandy</b><span class="ch">課程發展主任 · 電腦</span><p>解決大家的問題，帶入新科技。</p></div>
+    </div>
+    <div class="grp">被串連，不用登入</div>
+    <div class="people">
+      <div><b>熟手助教</b><span class="ch">WhatsApp</span><p>按一下「我可以」。</p></div>
+      <div><b>私下約好的人</b><span class="ch">電話、面談</span><p>負責人按一下記錄。</p></div>
+      <div><b>新助教</b><span class="ch">INDEX Helper</span><p>熟手沒空才公開招募。</p></div>
+      <div><b>學校聯絡人</b><span class="ch">電郵＋Zoom</span><p>收會議邀請及報告。</p></div>
+    </div>
+    <div class="hub"><b>所有紀錄，都在同一個地方</b></div>
+  </div>
+</section>
+
+<section class="alt" id="check">
+  <div class="wrap">
+    <div class="eyebrow">1 分鐘隱患檢查</div>
+    <h2>過去三個月，發生過哪些？</h2>
+    <p class="sub">勾選發生過的情況，右邊會顯示平台哪一部分可以預防。</p>
+    <div class="check">
+      <div id="qs"></div>
+      <div class="verdict" aria-live="polite">
+        <div class="big" id="vNum">0<small>項隱患</small></div>
+        <p id="vText">勾選發生過的情況。</p>
+        <ul id="vList"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">平台做甚麼</div>
+    <h2>五個部分，問題提早浮出來</h2>
+
+    <div class="pillar">
+      <div>
+        <div class="k">01 · 人手</div>
+        <h3>不會再有「沒有助教」的課堂</h3>
+        <p class="promise">提早四星期看到缺口。</p>
+        <p class="desc">按「邀請」，熟手收到 WhatsApp，按一下就確認，課堂自動加入他的手機日曆。私下約好的，也可以一按記錄。</p>
+      </div>
+      <div class="mock">
+        <h4>未來四星期人手（示意）</h4>
+        <div class="cover" role="img" aria-label="人手覆蓋表：大部分已排齊，兩堂缺助教">
+          <div></div><div class="h">一</div><div class="h">二</div><div class="h">三</div><div class="h">四</div><div class="h">五</div>
+          <div class="w">本週</div><div class="cell g">齊</div><div class="cell g">齊</div><div class="cell n"></div><div class="cell r">缺助教</div><div class="cell g">齊</div>
+          <div class="w">下週</div><div class="cell g">齊</div><div class="cell o">等回覆</div><div class="cell g">齊</div><div class="cell g">齊</div><div class="cell n"></div>
+          <div class="w">第 3 週</div><div class="cell g">齊</div><div class="cell g">齊</div><div class="cell g">齊</div><div class="cell o">等回覆</div><div class="cell g">齊</div>
+          <div class="w">第 4 週</div><div class="cell n"></div><div class="cell g">齊</div><div class="cell r">缺助教</div><div class="cell g">齊</div><div class="cell g">齊</div>
+        </div>
+        <div class="flow"><span>WhatsApp 約熟手</span><i>→</i><span>一按確認</span><i>→</i><span>寫入日曆</span></div>
+      </div>
+    </div>
+
+    <div class="pillar flip">
+      <div>
+        <div class="k">02 · 學校</div>
+        <h3>每間學校到哪一步，一看就知</h3>
+        <p class="promise">不用翻聊天紀錄。</p>
+        <p class="desc">開課前 14 日自動提醒約 Zoom；課程完結後產生報告初稿，再提醒跟進續約。</p>
+      </div>
+      <div class="mock">
+        <h4>學校進度（示意，學校名稱虛構）</h4>
+        <table class="sch">
+          <thead><tr><th>學校 · 課程</th><th>開課會議</th><th>上課</th><th>報告</th></tr></thead>
+          <tbody>
+            <tr><td>晨曦小學 · AI繪本</td><td><span class="s g">已開</span></td><td class="num">3 / 8</td><td><span class="s n">未到</span></td></tr>
+            <tr><td>綠楊小學 · 數字人</td><td><span class="s r">未約</span></td><td><span class="s n">下月</span></td><td><span class="s n">未到</span></td></tr>
+            <tr><td>海港中學 · 數字人</td><td><span class="s g">已開</span></td><td class="num">6 / 6</td><td><span class="s o">待看</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pillar">
+      <div>
+        <div class="k">03 · 課堂及支援</div>
+        <h3>說出需要，換來幫手，不是麻煩</h3>
+        <p class="promise">不問「有沒有問題」，只問「需要甚麼支援」。</p>
+        <p class="desc">課後 30 秒，主教揀「今日最好的一刻」和「需要的支援」。支援交給課程發展主任處理；學生問卷按課程統計，不排名導師。</p>
+      </div>
+      <div class="mock">
+        <div class="fb"><b>支援需求 · 海港中學 · Avery</b>需要多 6 部平板。<span class="ok">✓ Mandy 已安排</span></div>
+        <div class="fb"><b>今日最好的一刻 · 晨曦小學 · Kinson</b>學生第一次聽到自己設計的角色開口說話。</div>
+      </div>
+    </div>
+
+    <div class="pillar flip">
+      <div>
+        <div class="k">04 · 新學校</div>
+        <h3>洽談中的學校，不會冷掉</h3>
+        <p class="promise">14 日未跟進，自動提醒。</p>
+        <p class="desc">每間學校一張卡，寫明談到哪裏、下一步和負責人。</p>
+      </div>
+      <div class="mock">
+        <h4>新學校跟進（示意，學校名稱虛構）</h4>
+        <div class="pipe">
+          <div class="col"><b>洽談中</b>
+            <div class="pc">東灣小學<small>下週見校長</small></div>
+            <div class="pc cold">北嶺中學<small>21 日未跟進</small></div></div>
+          <div class="col"><b>已報價</b>
+            <div class="pc cold">西港書院<small>16 日未跟進</small></div></div>
+          <div class="col"><b>已簽</b>
+            <div class="pc">晨曦小學<small>第二個課程</small></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pillar">
+      <div>
+        <div class="k">05 · 課程發展</div>
+        <h3>問題有人接，新東西有人帶進來</h3>
+        <p class="promise">前線的需要和新科技，變成更好的課程。</p>
+        <p class="desc">主教的需要和學校的要求自動變成任務；新科技先在一個課程試教，成功才成為新課程。</p>
+      </div>
+      <div class="mock">
+        <div class="dev">
+          <div class="dcol"><b>來自前線</b>
+            <div class="pc">多借 6 部平板<small>已處理</small></div>
+            <div class="pc">簡報加中文字幕<small>進行中</small></div></div>
+          <div class="dcol"><b>新科技雷達</b>
+            <div class="pc">新的 AI 語音工具<small>評估中</small></div>
+            <div class="pc">學校資助計劃<small>整理中</small></div></div>
+        </div>
+        <div class="flow"><span>發現</span><i>→</i><span>試教</span><i>→</i><span>新課程</span><i>→</i><span>介紹新學校</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="link" id="time">
+  <div class="wrap">
+    <div class="eyebrow">省下的時間去哪裏</div>
+    <h2>不是主教沒事做，而是做只有他們做得到的事</h2>
+    <p class="sub">系統拿走的是行政：追人、抄時間表、記住跟進。上課、學校關係、帶助教仍然靠人。同一個團隊，可以接更多學校。</p>
+    <div class="shift" role="img" aria-label="時間分配示意：行政縮小，上課及拓展增加">
+      <div class="srow"><span class="sl">現在</span><div class="sbar"><i class="adm" style="flex:4">行政</i><i class="teach" style="flex:5">上課</i><i class="rel" style="flex:1"></i></div></div>
+      <div class="srow"><span class="sl">之後</span><div class="sbar"><i class="adm" style="flex:1"></i><i class="teach" style="flex:6">上課</i><i class="rel" style="flex:3">拓展</i></div></div>
+      <div class="slg"><span><i class="rel"></i>拓展：學校關係、新課程、帶助教</span><span class="sn">比例只作示意</span></div>
+    </div>
+    <div class="dest">
+      <div><b>接更多學校</b><p>不用增聘也能擴大。</p></div>
+      <div><b>跟進續約</b><p>最熟悉學校的是主教。</p></div>
+      <div><b>試教新課程</b><p>和課程發展主任一起試。</p></div>
+      <div><b>帶新助教</b><p>不再只靠那幾個人。</p></div>
+    </div>
+    <div class="share">
+      <div><b>大家都有得益</b><p>建議：主教促成續約或新學校，可分獎金。</p></div>
+      <div><b>半年後看三個數字</b><p>每人課堂數 · 學校數 · 續約率</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="value">
+  <div class="wrap">
+    <div class="eyebrow">預計減少的功夫</div>
+    <h2>每個月少做多少功夫？</h2>
+    <p class="sub">先填每月的課程及課堂數。每項工作的分鐘數是估算，可以按實際情況修改。</p>
+    <div class="val">
+      <div class="vin">
+        <div class="wbase">
+          <label for="wCourses">每月新開課程<span class="vf"><input type="number" id="wCourses" min="0" max="200" value="4"><span>個</span></span></label>
+          <label for="wLessons">每月課堂數<span class="vf"><input type="number" id="wLessons" min="0" max="2000" value="40"><span>堂</span></span></label>
+        </div>
+        <div class="whead"><span>工作</span><span>現在</span><span>之後</span></div>
+        <div id="wTasks"></div>
+        <p class="wunit">單位：分鐘</p>
+      </div>
+      <div class="vout" aria-live="polite">
+        <div class="wbig"><span>每月少做</span><b id="wSaved"></b><small id="wDays"></small></div>
+        <div id="wBars"></div>
+        <p class="vnote" id="wYear"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="scope">
+  <div class="wrap">
+    <div class="eyebrow">方案及費用</div>
+    <h2>12 月建好基礎，入職後繼續優化</h2>
+    <p class="sub">12 月用一個月，建好最影響日常的部分；入職後一邊用一邊改。</p>
+    <div class="plan">
+      <div class="phase now">
+        <div class="ph">2026 年 12 月</div>
+        <div class="price"><span class="num">HK$20,000</span><small>一次性</small></div>
+        <p class="planpay" id="planPay"></p>
+        <ol class="weeks">
+          <li><b>第 1 週</b>時間表匯入、開課前提醒</li>
+          <li><b>第 2 週</b>任務板、每朝摘要</li>
+          <li><b>第 3 週</b>WhatsApp 約助教、人手覆蓋表</li>
+          <li><b>第 4 週</b>Becky 首頁、四人試用</li>
+        </ol>
+        <div class="inc">先在副本測試才上線 · 現有系統照舊用 · 資料留在公司</div>
+      </div>
+      <div class="phase later">
+        <div class="ph">2027 年 1 月起</div>
+        <div class="price"><span>持續優化</span></div>
+        <ul class="later-list">
+          <li><b>課堂及支援</b></li>
+          <li><b>學校進度</b></li>
+          <li><b>新學校跟進</b></li>
+          <li><b>課程發展</b></li>
+        </ul>
+        <div class="inc">每月和 Becky 檢討一次。</div>
+      </div>
+    </div>
+    <div class="go">
+      <div><b>確認後即可開始</b></div>
+      <button class="btn dark" id="copy" type="button">複製確認訊息</button><span class="copied" id="copied" hidden>已複製</span>
+      <textarea class="msg" id="msg" aria-label="確認訊息" readonly>Mandy，我同意 12 月準備期方案（HK$20,000），可以開始。</textarea>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap">INDEX Academy · 示意畫面使用模擬資料，學校名稱及數字均為虛構。</div></footer>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var P = { staff:'01 人手', school:'02 學校', quality:'03 課堂質量及支援', growth:'04 新學校', dev:'05 課程發展' };
+  var QS = [
+    ['前一兩天才發現沒有助教', 'staff'],
+    ['私下約了助教，結果重複約或漏約', 'staff'],
+    ['學校問起，才知道未約開課會議', 'school'],
+    ['要翻聊天紀錄找學校進度', 'school'],
+    ['學校反映，才知道課程上得不好', 'quality'],
+    ['導師提過的問題，沒有人跟進', 'dev'],
+    ['洽談中的學校，忙到忘了跟進', 'growth'],
+    ['想知公司整體情況，要問幾個人', 'growth']
+  ];
+  $('qs').innerHTML = QS.map(function(q, i){
+    return '<label class="q"><input type="checkbox" id="q' + i + '"><span>' + q[0] + '</span></label>';
+  }).join('');
+  function verdict(){
+    var on = QS.filter(function(q, i){ return $('q' + i).checked; });
+    $('vNum').innerHTML = on.length + '<small>項隱患</small>';
+    if (!on.length) { $('vText').textContent = '勾選發生過的情況。'; $('vList').innerHTML = ''; return; }
+    var by = {}; on.forEach(function(q){ by[q[1]] = (by[q[1]] || 0) + 1; });
+    $('vText').textContent = on.length >= 4 ? '這些事平台都會提早提醒。' : '可以預防：';
+    $('vList').innerHTML = Object.keys(P).filter(function(k){ return by[k]; }).map(function(k){
+      return '<li><b>' + P[k] + '</b> · ' + by[k] + ' 項</li>';
+    }).join('');
+  }
+  QS.forEach(function(q, i){ $('q' + i).addEventListener('change', verdict); });
+  verdict();
+
+
+  // 減少的功夫
+  var T = [
+    { id:'t1', name:'輸入老師時間表', unit:'lesson', u:'每堂', b:3, a:0.5 },
+    { id:'t2', name:'找助教及確認', unit:'lesson', u:'每堂', b:15, a:3 },
+    { id:'t3', name:'約學校開課會議及跟進', unit:'course', u:'每個課程', b:30, a:10 },
+    { id:'t4', name:'回答「有沒有助教、約了沒有」', unit:'week', u:'每週', b:120, a:30 },
+    { id:'t5', name:'記住及追問跟進事項', unit:'week', u:'每週', b:90, a:20 }
+  ];
+  $('wTasks').innerHTML = T.map(function(t){
+    return '<div class="wrow"><span class="wn">' + t.name + '<small>' + t.u + '</small></span>' +
+      '<input type="number" min="0" max="1000" id="' + t.id + 'b" value="' + t.b + '" aria-label="' + t.name + '，現在' + t.u + '分鐘">' +
+      '<input type="number" min="0" max="1000" id="' + t.id + 'a" value="' + t.a + '" aria-label="' + t.name + '，之後' + t.u + '分鐘"></div>';
+  }).join('');
+  var hrs = function(m){ var h = m / 60; return (h >= 10 ? Math.round(h) : Math.round(h * 10) / 10) + ' 小時'; };
+  function work(){
+    var g = function(id){ var v = parseFloat($(id).value); return isFinite(v) && v > 0 ? v : 0; };
+    var n = { lesson: g('wLessons'), course: g('wCourses'), week: 4.3 };
+    var tb = 0, ta = 0, max = 1;
+    var rows = T.map(function(t){
+      var b = g(t.id + 'b') * n[t.unit], a = Math.min(g(t.id + 'a'), g(t.id + 'b')) * n[t.unit];
+      tb += b; ta += a; max = Math.max(max, b);
+      return { name: t.name, b: b, a: a };
+    });
+    $('wBars').innerHTML = rows.map(function(r){
+      return '<div class="wbar"><div class="wbt"><span>' + r.name + '</span><b>' + hrs(r.b) + ' → ' + hrs(r.a) + '</b></div>' +
+        '<div class="wtrack"><i class="wb" style="width:' + (r.b / max * 100) + '%"></i><i class="wa" style="width:' + (r.a / max * 100) + '%"></i></div></div>';
+    }).join('');
+    var saved = tb - ta;
+    $('wSaved').textContent = hrs(saved);
+    $('wDays').textContent = '由 ' + hrs(tb) + ' 減至 ' + hrs(ta) + '，相當於 ' + (Math.round(saved / 60 / 8 * 10) / 10) + ' 個工作天';
+    $('wYear').textContent = '一年約少做 ' + Math.round(saved * 12 / 60) + ' 小時。估算，不是保證；12 月記下實際時間作對比。';
+    var pp = document.getElementById('planPay');
+    if (pp) pp.textContent = saved > 0 ? '按你的數字：每月少做約 ' + hrs(saved) : '';
+  }
+  document.getElementById('value').addEventListener('input', work);
+  work();
+  $('copy').addEventListener('click', function(){
+    var done = function(){ $('copied').hidden = false; setTimeout(function(){ $('copied').hidden = true; }, 2000); };
+    var fallback = function(){ $('msg').focus(); $('msg').select(); };
+    try { navigator.clipboard.writeText($('msg').value).then(done, fallback); } catch (e) { fallback(); }
+  });
+})();
+</script>
+
+</html>
