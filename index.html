@@ -107,6 +107,19 @@ section .sub{color:var(--muted);max-width:42em;margin:12px 0 0}
 .cell{height:30px;border-radius:6px;display:grid;place-items:center;font-size:11.5px;font-weight:700}
 .cell.g{background:var(--ok-soft);color:var(--ok)} .cell.o{background:var(--warn-soft);color:var(--warn)} .cell.r{background:var(--late-soft);color:var(--late)} .cell.n{background:#f3f2ef}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+/* 星期六輪值 */
+.rota{display:grid;gap:4px}
+.rr{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;background:#faf9f7}
+.rr.now{background:var(--accent-soft,#fff1e4);outline:1px solid var(--brand)}
+.rd{font-family:var(--f-num);font-weight:700;font-size:13px}
+.rp{font-weight:700}
+.rp .sw{display:block;font-style:normal;font-weight:400;font-size:11.5px;color:var(--muted)}
+.st{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.st.done{background:#f0efec;color:var(--muted)} .st.ok{background:var(--ok-soft);color:var(--ok)} .st.wait{background:var(--warn-soft);color:var(--warn)} .st.sched{background:#eef0f6;color:#4a5170}
+.leave{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.leave div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:2px;font-size:12.5px;color:var(--ink-2)}
+.leave b{font-size:14px;color:var(--ink)}
+@media (max-width:420px){.leave{grid-template-columns:1fr}}
 .flow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:12.5px}
 .flow span{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
 .flow i{font-style:normal;color:var(--muted)}
@@ -398,6 +411,32 @@ footer{background:var(--ink);color:#a9a6b3;font-size:13px;padding-block:28px}
 
     <div class="pillar flip">
       <div>
+        <div class="k">01 · 人手 · 星期六</div>
+        <h3>星期六有人返，不用每次再商量</h3>
+        <p class="promise">開學就排好，補假自動記錄。</p>
+        <p class="desc">整個學期的星期六一早分配好，兩人輪流。要改就由兩人自己互換，Becky 只收通知。每返一次，系統自動記一日補假，大家隨時看到自己累積了多少。</p>
+      </div>
+      <div class="mock">
+        <h4>星期六輪值（本學期，示意）</h4>
+        <div class="rota" role="table" aria-label="星期六輪值表">
+          <div class="rr" role="row"><span class="rd">11/21</span><span class="rp">Elvis</span><span class="st done">已返 · 補假 +1</span></div>
+          <div class="rr" role="row"><span class="rd">11/28</span><span class="rp">Avery</span><span class="st done">已返 · 補假 +1</span></div>
+          <div class="rr now" role="row"><span class="rd">12/5</span><span class="rp">Elvis</span><span class="st ok">已確認</span></div>
+          <div class="rr" role="row"><span class="rd">12/12</span><span class="rp">Avery</span><span class="st wait">待確認 · 已提醒</span></div>
+          <div class="rr" role="row"><span class="rd">12/19</span><span class="rp">Avery <i class="sw">⇄ 與 Elvis 互換</i></span><span class="st ok">已確認</span></div>
+          <div class="rr" role="row"><span class="rd">1/9</span><span class="rp">Elvis</span><span class="st sched">已分配</span></div>
+        </div>
+        <div class="leave">
+          <div><b>Elvis</b><span>本學期 5 次</span><span>補假：累積 1 日 · 已用 0 日</span></div>
+          <div><b>Avery</b><span>本學期 5 次</span><span>補假：累積 1 日 · 已用 0 日</span></div>
+        </div>
+        <div class="flow"><span>開學排好</span><i>→</i><span>兩人自行互換</span><i>→</i><span>前一星期提醒</span><i>→</i><span>返完自動記補假</span></div>
+        <p class="cap">負責人未確認，系統會提醒 Becky，不會到最後一刻才知道。</p>
+      </div>
+    </div>
+
+    <div class="pillar">
+      <div>
         <div class="k">02 · 學校</div>
         <h3>每間學校到哪一步，一看就知</h3>
         <p class="promise">不用翻聊天紀錄。</p>
@@ -416,7 +455,7 @@ footer{background:var(--ink);color:#a9a6b3;font-size:13px;padding-block:28px}
       </div>
     </div>
 
-    <div class="pillar">
+    <div class="pillar flip">
       <div>
         <div class="k">03 · 課堂及支援</div>
         <h3>說出需要，換來幫手，不是麻煩</h3>
@@ -429,7 +468,7 @@ footer{background:var(--ink);color:#a9a6b3;font-size:13px;padding-block:28px}
       </div>
     </div>
 
-    <div class="pillar flip">
+    <div class="pillar">
       <div>
         <div class="k">04 · 新學校</div>
         <h3>洽談中的學校，不會冷掉</h3>
@@ -450,7 +489,7 @@ footer{background:var(--ink);color:#a9a6b3;font-size:13px;padding-block:28px}
       </div>
     </div>
 
-    <div class="pillar">
+    <div class="pillar flip">
       <div>
         <div class="k">05 · 課程發展</div>
         <h3>問題有人接，新東西有人帶進來</h3>
@@ -532,7 +571,7 @@ footer{background:var(--ink);color:#a9a6b3;font-size:13px;padding-block:28px}
         <ol class="weeks">
           <li><b>第 1 週</b>時間表匯入、開課前提醒</li>
           <li><b>第 2 週</b>任務板、每朝摘要</li>
-          <li><b>第 3 週</b>WhatsApp 約助教、人手覆蓋表</li>
+          <li><b>第 3 週</b>WhatsApp 約助教、人手覆蓋表、星期六輪值及補假</li>
           <li><b>第 4 週</b>Becky 首頁、四人試用</li>
         </ol>
         <div class="inc">先在副本測試才上線 · 現有系統照舊用 · 資料留在公司</div>
