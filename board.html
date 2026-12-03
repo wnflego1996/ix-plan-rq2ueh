@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant-HK">
 <head>
 <meta charset="utf-8">
@@ -90,6 +90,22 @@ aside p{font-size:13px;color:var(--muted);margin:0 0 10px}
 .mail ul{margin:0;padding-left:18px}
 .wa{background:#e7f8ee;border-radius:10px;padding:12px;font-size:14px;white-space:pre-wrap}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+/* 貼上 WhatsApp 對話 */
+.btn.wa-btn{background:#e7f8ee;border-color:#bfe8cf;color:#14532d;font-weight:700}
+.dlg.wide{width:min(640px,100%)}
+.dlg textarea.chat{font-size:14px;line-height:1.5;min-height:170px;font-family:inherit}
+.steps{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:-4px 0 10px}
+.steps span{padding:2px 9px;border-radius:999px;background:#f0eff4}
+.steps span.on{background:var(--ink);color:#fff}
+.mask{background:#fff8e6;border:1px solid #f1dfae;border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--warn);margin-top:8px}
+.res h4{font-size:13px;margin:14px 0 6px;color:var(--muted)}
+.ri{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px;font-size:14px}
+.ri input[type=checkbox]{width:18px;height:18px;margin-top:2px;flex:none}
+.ri .body{flex:1;min-width:0}
+.ri .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:12.5px;color:var(--muted)}
+.ri .meta select,.ri .meta input{width:auto;padding:3px 6px;font-size:13px}
+.ri.off{opacity:.45}
+.src{font-size:12px;color:var(--muted);margin-top:4px}
 /* 手機版 */
 .phone-wrap{display:flex;justify-content:center;padding-block:10px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .phone{width:390px;max-width:100%;background:#fff;border:10px solid #23212c;border-radius:36px;min-height:720px;overflow:hidden;position:relative}
@@ -146,6 +162,7 @@ aside p{font-size:13px;color:var(--muted);margin:0 0 10px}
       </div>
       <span class="summary" id="summary"></span>
       <span class="sp"></span>
+      <button class="btn wa-btn" data-paste>貼上 WhatsApp 對話</button>
       <button class="btn primary" data-new>＋ 新增任務</button>
     </div>
     <div class="board" id="board"></div>
@@ -166,6 +183,11 @@ aside p{font-size:13px;color:var(--muted);margin:0 0 10px}
         <div class="when">負責人：Becky</div>
         <label><input type="checkbox" checked disabled> 已啟用</label>
       </div>
+    </div>
+    <div class="card">
+      <h2>WhatsApp 對話變待辦</h2>
+      <p>照舊在 WhatsApp 傾。重要的對話複製貼上，Grok 整理成決定、待辦和資料，你確認後才儲存。</p>
+      <button class="btn wa-btn" data-paste>試貼一段對話</button>
     </div>
     <div class="card">
       <h2>每朝 9 時電郵摘要</h2>
@@ -291,7 +313,79 @@ function renderPhone(){
 }
 
 function toast(msg){ var el = $('#toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function(){ el.hidden = true; }, 2600); }
-function openModal(html){ $('#dlg').innerHTML = html; $('#modal').hidden = false; }
+function openModal(html, wide){ $('#dlg').className = 'dlg' + (wide ? ' wide' : ''); $('#dlg').innerHTML = html; $('#modal').hidden = false; }
+
+/* 貼上 WhatsApp 對話（示範：整理結果是預先寫好的，真實版本由 Grok 產生） */
+var SAMPLE_CHAT = [
+  '[10:02, 2/12/2026] Kinson: 海港中學黃老師話數字人工作坊想由 6 堂加到 8 堂',
+  '[10:03, 2/12/2026] Becky: OK 可以，Kinson 你下星期一前同佢確認埋新日子',
+  '[10:05, 2/12/2026] Kinson: 好。佢話 1 月禮堂要用嚟考試，第 7、8 堂要轉去電腦室',
+  '[10:06, 2/12/2026] Becky: Mandy 幫手改埋第 7、8 堂教材，配合電腦室',
+  '[10:07, 2/12/2026] Mandy: 收到',
+  '[10:08, 2/12/2026] Kinson: 黃老師電話 9123 4567，有事可以直接搵佢'
+].join('\n');
+var CHAT_COURSE = '海港中學 · 數字人工作坊';
+var parsed = null;
+function maskPhones(s){
+  var n = 0;
+  var out = s.replace(/(\+?852[\s-]?)?\b([2-9]\d{3})[\s-]?(\d{4})\b/g, function(m, cc, a, b){ n++; return a[0] + '••• ••' + b.slice(2); });
+  return { text: out, count: n };
+}
+function pasteStep1(text){
+  var courses = COURSES.map(function(c){ return '<option' + (c === CHAT_COURSE ? ' selected' : '') + '>' + c + '</option>'; }).join('');
+  openModal('<h3>貼上 WhatsApp 對話</h3>' +
+    '<div class="steps"><span class="on">1 貼上</span><span>2 Grok 整理</span><span>3 你確認</span></div>' +
+    '<label for="pText">在 WhatsApp 長按選取訊息 → 複製 → 貼在這裏</label>' +
+    '<textarea id="pText" class="chat">' + esc(text == null ? SAMPLE_CHAT : text) + '</textarea>' +
+    '<label for="pCourse">關於哪個課程</label><select id="pCourse">' + courses + '</select>' +
+    '<p class="note">請不要貼學生資料。電話號碼會先遮蓋，才送給 Grok。</p>' +
+    '<div class="acts"><button class="btn" data-close>取消</button><button class="btn primary" id="pGo">用 Grok 整理</button></div>', true);
+}
+function pasteStep2(){
+  var raw = $('#pText').value.trim();
+  if (!raw) { $('#pText').focus(); $('#pText').style.borderColor = 'var(--late)'; return; }
+  var m = maskPhones(raw), course = $('#pCourse').value, sample = raw === SAMPLE_CHAT;
+  var people = Object.keys(PEOPLE);
+  var sel = function(p, i){ return '<select data-po="' + i + '" aria-label="負責人">' + people.map(function(x){ return '<option' + (x === p ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'; };
+  parsed = {
+    course: course, raw: raw,
+    decisions: ['工作坊由 6 堂加至 8 堂（Becky 批准）'],
+    todos: [
+      { title:'與黃老師確認新增兩堂的日期', owner:'Kinson', due:'2026-12-07', src:'「下星期一前同佢確認埋新日子」' },
+      { title:'調整第 7、8 堂教材，配合電腦室', owner:'Mandy', due:'2026-12-09', src:'對話沒有寫日期，預設一星期後' }
+    ],
+    facts: ['1 月禮堂用作考試，第 7、8 堂改在電腦室上課', '學校聯絡人：黃老師（電話已遮蓋，不會儲存）']
+  };
+  var item = function(body, extra, key){ return '<div class="ri"><input type="checkbox" checked data-pk="' + key + '" aria-label="保留這項"><div class="body">' + body + (extra || '') + '</div></div>'; };
+  openModal('<h3>Grok 整理結果</h3>' +
+    '<div class="steps"><span>1 貼上</span><span>2 Grok 整理</span><span class="on">3 你確認</span></div>' +
+    (m.count ? '<div class="mask">已遮蓋 ' + m.count + ' 個電話號碼，送給 Grok 的是：「' + esc(m.text.split('\n').filter(function(l){ return /•/.test(l); })[0] || '') + '」</div>' : '') +
+    (sample ? '' : '<div class="mask">示範版只會整理範例對話；正式版會由 Grok 整理你貼上的內容。</div>') +
+    '<div class="res">' +
+    '<h4>決定 → 存入「' + esc(course) + '」筆記</h4>' + parsed.decisions.map(function(d, i){ return item(esc(d), '', 'd' + i); }).join('') +
+    '<h4>待辦 → 加入任務板</h4>' + parsed.todos.map(function(t, i){
+      return item('<b>' + esc(t.title) + '</b>', '<div class="meta">負責人 ' + sel(t.owner, i) + ' 到期 <input type="date" data-pd="' + i + '" value="' + t.due + '" aria-label="到期日"></div><div class="src">根據：' + esc(t.src) + '</div>', 't' + i);
+    }).join('') +
+    '<h4>資料 → 存入「' + esc(course) + '」筆記</h4>' + parsed.facts.map(function(f, i){ return item(esc(f), '', 'f' + i); }).join('') +
+    '</div>' +
+    '<p class="note">剔走不要的項目；負責人和日期可以直接改。原文不會儲存。</p>' +
+    '<div class="acts"><button class="btn" id="pBack">返回修改</button><button class="btn primary" id="pSave">確認儲存</button></div>', true);
+}
+function pasteSave(){
+  var on = function(k){ var c = document.querySelector('[data-pk="' + k + '"]'); return c && c.checked; };
+  var added = [], notes = 0;
+  parsed.decisions.forEach(function(d, i){ if (on('d' + i)) notes++; });
+  parsed.facts.forEach(function(f, i){ if (on('f' + i)) notes++; });
+  parsed.todos.forEach(function(t, i){
+    if (!on('t' + i)) return;
+    var nt = { id: nextId++, title: t.title, owner: document.querySelector('[data-po="' + i + '"]').value, due: document.querySelector('[data-pd="' + i + '"]').value || t.due, status:'todo', auto:false, course: parsed.course, note:'來自 WhatsApp 對話', by: state.viewer };
+    tasks.push(nt); added.push(nt);
+  });
+  closeModal();
+  if (added.some(function(t){ return t.owner !== state.viewer; })) state.scope = 'all';
+  state.flash = added.length ? added[0].id : null; render();
+  toast('已加入 ' + added.length + ' 項任務' + (notes ? '，' + notes + ' 條筆記存入「' + parsed.course + '」' : ''));
+}
 function closeModal(){ $('#modal').hidden = true; }
 function find(id){ return tasks.filter(function(t){ return t.id === +id; })[0]; }
 
@@ -344,6 +438,10 @@ document.addEventListener('click', function(e){
   else if (b.dataset.nudge) nudge(find(b.dataset.nudge));
   else if (b.dataset.sent) { closeModal(); toast(b.dataset.sent === 'WhatsApp' ? '示範：會打開 WhatsApp，訊息已填好' : '示範：已發送提醒電郵'); }
   else if (b.hasAttribute('data-new')) newTaskForm();
+  else if (b.hasAttribute('data-paste')) pasteStep1();
+  else if (b.id === 'pGo') pasteStep2();
+  else if (b.id === 'pBack') pasteStep1(parsed ? parsed.raw : null);
+  else if (b.id === 'pSave') pasteSave();
   else if (b.hasAttribute('data-close')) closeModal();
   else if (b.id === 'fSave') {
     var title = $('#fTitle').value.trim();
@@ -379,6 +477,7 @@ document.addEventListener('change', function(e){
     state.flash = t.id; render();
   }
   if (e.target.id === 'viewer') { state.viewer = e.target.value; render(); }
+  if (e.target.dataset.pk) e.target.closest('.ri').classList.toggle('off', !e.target.checked);
 });
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeModal(); });
 
